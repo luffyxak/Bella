@@ -1,7 +1,8 @@
 // download_models.js
 // This script downloads the required models from Hugging Face to the local 'models' directory.
 
-import { exec } from 'child_process';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { fileURLToPath } from 'url';
 import path from 'path';
 import fs from 'fs/promises';
@@ -19,20 +20,7 @@ const models = {
 // Define where to save the models
 const modelsPath = path.resolve(__dirname, 'models');
 
-// Promisify exec
-const execPromise = (command) => {
-    return new Promise((resolve, reject) => {
-        exec(command, (error, stdout, stderr) => {
-            if (error) {
-                console.error(`exec error: ${error}`);
-                return reject(error);
-            }
-            console.log(stdout);
-            console.error(stderr);
-            resolve(stdout);
-        });
-    });
-};
+const runGit = promisify(execFile);
 
 async function download() {
     console.log('Starting model download process using git clone...');
@@ -43,7 +31,9 @@ async function download() {
         console.log(`\nCloning ${modelName} from ${modelUrl}...`);
         try {
             // Use --depth 1 for a shallow clone to save space and time
-            await execPromise(`git clone --depth 1 ${modelUrl} ${targetDir}`);
+            const { stdout, stderr } = await runGit('git', ['clone', '--depth', '1', '--', modelUrl, targetDir]);
+            if (stdout) console.log(stdout);
+            if (stderr) console.error(stderr);
             console.log(`Successfully cloned ${modelName}`);
         } catch (error) {
             console.error(`\nFailed to clone ${modelName}:`, error);
